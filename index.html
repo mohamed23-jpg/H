@@ -6,16 +6,14 @@
 <title>Gangster 😎</title>
 <style>
   :root{
-    --header-h: 78px;
-    --wall-color: #0a0a0a;
-    --floor-color: #1c1f26;
+    --header-h: 64px;
     --accent: #e63946;
     --green: #2ecc71;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body{
     margin:0; padding:0; width:100%; height:100%;
-    overflow:hidden; /* no vertical scroll */
+    overflow:hidden;
     background:#000;
     font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
     user-select:none;
@@ -25,7 +23,7 @@
     position:fixed; inset:0;
     display:flex; flex-direction:column;
     height:100dvh; width:100vw;
-    background: var(--floor-color);
+    background: radial-gradient(circle at 50% 30%, #23262f 0%, #14161b 70%, #0a0b0e 100%);
   }
 
   /* ---------- Header ---------- */
@@ -38,13 +36,19 @@
     border-bottom: 2px solid #000;
     background:#111;
   }
-  #header::before{
-    content:"";
-    position:absolute; inset:0;
+  #headerBg{
+    position:absolute;
+    top:0; bottom:0;
+    left:50%;
+    transform:translateX(-50%);
+    width: var(--header-h);
+    aspect-ratio: 1 / 1;
     background-image:url('assets/images/group-bg.jpg');
     background-size:cover;
     background-position:center;
-    opacity:0.5;
+    opacity:0.25;
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.9) 35%, rgba(0,0,0,0.35) 65%, rgba(0,0,0,0) 100%);
+            mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.9) 35%, rgba(0,0,0,0.35) 65%, rgba(0,0,0,0) 100%);
     z-index:0;
   }
   #header h1{
@@ -52,35 +56,24 @@
     z-index:1;
     margin:0;
     color:#fff;
-    font-size:1.6rem;
+    font-size:1.4rem;
     font-weight:800;
     letter-spacing:1px;
-    text-shadow: 0 2px 8px rgba(0,0,0,0.9), 0 0 2px #000;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.95), 0 0 3px #000;
   }
   #settingsBtn{
     position:absolute;
     top:8px; left:10px;
     z-index:2;
-    width:38px; height:38px;
+    width:36px; height:36px;
     border-radius:50%;
     background:rgba(0,0,0,0.45);
     border:1px solid rgba(255,255,255,0.25);
     color:#fff;
-    font-size:1.1rem;
+    font-size:1.05rem;
     display:flex; align-items:center; justify-content:center;
     cursor:pointer;
   }
-
-  /* ---------- Stage indicator ---------- */
-  #stageBar{
-    flex:0 0 auto;
-    text-align:center;
-    color:#ccc;
-    font-size:0.85rem;
-    padding:4px 0;
-    background:#0d0f13;
-  }
-  #stageBar b{ color: var(--accent); }
 
   /* ---------- Game area ---------- */
   #gameArea{
@@ -90,27 +83,62 @@
     display:flex;
     align-items:center;
     justify-content:center;
-    background: var(--floor-color);
+    overflow:hidden;
   }
   #mazeCanvas{
-    background: var(--floor-color);
     touch-action:none;
     max-width:100%;
     max-height:100%;
-    border-radius:8px;
   }
 
   /* ---------- Joystick zone ---------- */
   #joystickZone{
     position:absolute;
-    left:18px;
-    bottom:18px;
+    left:16px;
+    bottom:16px;
     width:120px;
     height:120px;
     z-index:5;
+    border-radius:50%;
+    transition: box-shadow .2s ease;
   }
+  #joystickZone.reposition-mode{
+    box-shadow: 0 0 0 3px var(--accent), 0 0 0 6000px rgba(0,0,0,0.35);
+    border-radius:50%;
+    cursor:grab;
+  }
+  #joystickZone.reposition-mode:active{ cursor:grabbing; }
 
-  /* ---------- Toast (stage transitions) ---------- */
+  .arrowBtn{
+    position:absolute;
+    width:38px; height:38px;
+    border-radius:50%;
+    background:rgba(0,0,0,0.6);
+    border:1px solid rgba(255,255,255,0.3);
+    color:#fff;
+    font-size:1.1rem;
+    display:none;
+    align-items:center; justify-content:center;
+    z-index:6;
+    cursor:pointer;
+  }
+  .arrowBtn.show{ display:flex; }
+
+  #saveposBtn{
+    position:absolute;
+    bottom:18px; left:50%;
+    transform:translateX(-50%);
+    padding:10px 20px;
+    background:var(--accent);
+    color:#fff; border:none; border-radius:24px;
+    font-weight:700; font-size:0.95rem;
+    z-index:60;
+    display:none;
+    box-shadow:0 4px 16px rgba(0,0,0,0.5);
+  }
+  #saveposBtn.show{ display:block; }
+
+  /* ---------- Center toast (stage transitions) ---------- */
   #toast{
     position:absolute;
     top:50%; left:50%;
@@ -119,7 +147,7 @@
     color:#fff;
     padding:14px 22px;
     border-radius:10px;
-    font-size:1.1rem;
+    font-size:1.05rem;
     text-align:center;
     opacity:0;
     pointer-events:none;
@@ -128,6 +156,40 @@
     border:1px solid rgba(255,255,255,0.15);
   }
   #toast.show{ opacity:1; transform:translate(-50%,-50%) scale(1); }
+
+  /* ---------- iOS style notification ---------- */
+  #iosNotifWrap{
+    position:fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left:50%;
+    transform:translateX(-50%) translateY(-120%);
+    width:92%;
+    max-width:380px;
+    z-index:80;
+    transition: transform .4s cubic-bezier(.2,.9,.3,1.3);
+    pointer-events:none;
+  }
+  #iosNotifWrap.show{ transform:translateX(-50%) translateY(0); }
+  .iosNotif{
+    display:flex; gap:10px; align-items:flex-start;
+    background:rgba(40,40,45,0.72);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    border-radius:16px;
+    padding:12px 14px;
+    color:#fff;
+    box-shadow:0 8px 24px rgba(0,0,0,0.4);
+    border:1px solid rgba(255,255,255,0.12);
+  }
+  .iosNotif .icon{
+    width:32px; height:32px; border-radius:8px;
+    background:var(--accent);
+    display:flex; align-items:center; justify-content:center;
+    font-size:1rem; flex:0 0 auto;
+  }
+  .iosNotif .txt{ flex:1 1 auto; }
+  .iosNotif .title{ font-weight:700; font-size:0.85rem; margin-bottom:2px; }
+  .iosNotif .msg{ font-size:0.8rem; opacity:0.9; line-height:1.4; }
 
   /* ---------- Settings modal ---------- */
   #settingsOverlay{
@@ -141,8 +203,10 @@
   #settingsModal{
     background:#181a20;
     color:#fff;
-    width:82%;
-    max-width:320px;
+    width:86%;
+    max-width:340px;
+    max-height:82vh;
+    overflow-y:auto;
     border-radius:14px;
     padding:18px;
     border:1px solid rgba(255,255,255,0.1);
@@ -152,20 +216,38 @@
     display:flex; align-items:center; justify-content:space-between;
     padding:10px 4px;
     border-bottom:1px solid rgba(255,255,255,0.08);
-    font-size:0.95rem;
+    font-size:0.92rem;
   }
-  .switch{ position:relative; width:46px; height:24px; }
+  .sliderRow{
+    padding:6px 4px 12px;
+    border-bottom:1px solid rgba(255,255,255,0.08);
+  }
+  .sliderRow .lbl{
+    display:flex; justify-content:space-between;
+    font-size:0.82rem; opacity:0.85; margin-bottom:6px;
+  }
+  .sliderRow input[type=range]{
+    width:100%;
+    accent-color: var(--accent);
+  }
+  .switch{ position:relative; width:46px; height:24px; flex:0 0 auto; }
   .switch input{ opacity:0; width:0; height:0; }
-  .slider{
+  .sliderToggle{
     position:absolute; cursor:pointer; inset:0;
     background:#444; border-radius:24px; transition:.2s;
   }
-  .slider:before{
+  .sliderToggle:before{
     content:""; position:absolute; height:18px; width:18px; left:3px; top:3px;
     background:#fff; border-radius:50%; transition:.2s;
   }
-  input:checked + .slider{ background: var(--accent); }
-  input:checked + .slider:before{ transform:translateX(22px); }
+  input:checked + .sliderToggle{ background: var(--accent); }
+  input:checked + .sliderToggle:before{ transform:translateX(22px); }
+
+  #repositionBtn{
+    width:100%; margin-top:6px; padding:10px;
+    background:#2a2d36; border:1px solid rgba(255,255,255,0.15);
+    border-radius:8px; color:#fff; font-size:0.9rem; cursor:pointer;
+  }
   #closeSettings{
     margin-top:14px; width:100%; padding:10px;
     background: var(--accent); border:none; border-radius:8px;
@@ -180,7 +262,8 @@
     display:none;
     z-index:999;
   }
-  #jumpscareOverlay.show{ display:block; animation: flashIn .12s ease-in; }
+  #jumpscareOverlay.show{ display:block; }
+  #jumpscareOverlay.flash{ animation: flashIn .12s ease-in; }
   @keyframes flashIn{ from{ filter:brightness(6); } to{ filter:brightness(1); } }
 
   #restartWrap{
@@ -189,8 +272,11 @@
     align-items:flex-end; justify-content:center;
     padding-bottom:8%;
     z-index:1000;
+    opacity:0;
+    transition:opacity .4s ease;
   }
   #restartWrap.show{ display:flex; }
+  #restartWrap.visible{ opacity:1; }
   #restartBtn{
     padding:12px 26px;
     background: var(--accent);
@@ -204,38 +290,67 @@
 <div id="app">
 
   <div id="header">
+    <div id="headerBg"></div>
     <button id="settingsBtn" aria-label="الإعدادات">⚙️</button>
     <h1>Gangster 😎</h1>
   </div>
 
-  <div id="stageBar">المرحلة <b id="stageNum">1</b> / 3</div>
-
   <div id="gameArea">
     <canvas id="mazeCanvas"></canvas>
+
     <div id="joystickZone"></div>
+    <button class="arrowBtn" id="arrowUp">▲</button>
+    <button class="arrowBtn" id="arrowDown">▼</button>
+    <button class="arrowBtn" id="arrowLeft">◀</button>
+    <button class="arrowBtn" id="arrowRight">▶</button>
+    <button id="saveposBtn">💾 حفظ الموقع</button>
+
     <div id="toast"></div>
   </div>
 
+</div>
+
+<!-- iOS style notification -->
+<div id="iosNotifWrap">
+  <div class="iosNotif">
+    <div class="icon" id="iosIcon">🔔</div>
+    <div class="txt">
+      <div class="title" id="iosTitle">عنوان</div>
+      <div class="msg" id="iosMsg">رسالة</div>
+    </div>
+  </div>
 </div>
 
 <!-- Settings Modal -->
 <div id="settingsOverlay">
   <div id="settingsModal">
     <h2>الإعدادات ⚙️</h2>
+
     <div class="settingRow">
       <span>الموسيقى الخلفية</span>
       <label class="switch">
         <input type="checkbox" id="toggleMusic" checked>
-        <span class="slider"></span>
+        <span class="sliderToggle"></span>
       </label>
     </div>
+    <div class="sliderRow">
+      <div class="lbl"><span>مستوى الموسيقى</span><span id="musicVolLabel">15%</span></div>
+      <input type="range" id="musicVolRange" min="0" max="100" value="15">
+    </div>
+
     <div class="settingRow">
       <span>مؤثرات المشي</span>
       <label class="switch">
         <input type="checkbox" id="toggleWalk" checked>
-        <span class="slider"></span>
+        <span class="sliderToggle"></span>
       </label>
     </div>
+    <div class="sliderRow">
+      <div class="lbl"><span>مستوى مؤثرات المشي</span><span id="walkVolLabel">15%</span></div>
+      <input type="range" id="walkVolRange" min="0" max="100" value="15">
+    </div>
+
+    <button id="repositionBtn">🕹️ تغيير موضع الجويستك</button>
     <button id="closeSettings">تم</button>
   </div>
 </div>
@@ -249,7 +364,7 @@
 <!-- Audio -->
 <audio id="bgMusic" src="assets/sounds/bg-music.mp3" loop preload="auto"></audio>
 <audio id="walkSound" src="assets/sounds/walk-sound.mp3" loop preload="auto"></audio>
-<audio id="screamSound" src="assets/sounds/scream-sound.mp3" preload="auto"></audio>
+<audio id="screamSound" src="assets/sounds/scream-sound.mp3" loop preload="auto"></audio>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/nipplejs/0.10.1/nipplejs.min.js"></script>
 <script>
@@ -260,7 +375,6 @@
   const canvas = document.getElementById('mazeCanvas');
   const ctx = canvas.getContext('2d');
   const gameArea = document.getElementById('gameArea');
-  const stageNumEl = document.getElementById('stageNum');
   const toastEl = document.getElementById('toast');
 
   const bgMusic = document.getElementById('bgMusic');
@@ -272,43 +386,71 @@
   const closeSettings = document.getElementById('closeSettings');
   const toggleMusic = document.getElementById('toggleMusic');
   const toggleWalk = document.getElementById('toggleWalk');
+  const musicVolRange = document.getElementById('musicVolRange');
+  const walkVolRange = document.getElementById('walkVolRange');
+  const musicVolLabel = document.getElementById('musicVolLabel');
+  const walkVolLabel = document.getElementById('walkVolLabel');
+  const repositionBtn = document.getElementById('repositionBtn');
+
+  const joystickZone = document.getElementById('joystickZone');
+  const arrowUp = document.getElementById('arrowUp');
+  const arrowDown = document.getElementById('arrowDown');
+  const arrowLeft = document.getElementById('arrowLeft');
+  const arrowRight = document.getElementById('arrowRight');
+  const saveposBtn = document.getElementById('saveposBtn');
 
   const jumpscareOverlay = document.getElementById('jumpscareOverlay');
   const restartWrap = document.getElementById('restartWrap');
   const restartBtn = document.getElementById('restartBtn');
 
-  /* ============ Audio config ============ */
-  bgMusic.volume = 0.05;   // low on purpose (forces user to raise phone volume)
-  screamSound.volume = 1.0; // always max, independent of settings
-  walkSound.volume = 0.15;
+  const iosNotifWrap = document.getElementById('iosNotifWrap');
+  const iosTitle = document.getElementById('iosTitle');
+  const iosMsg = document.getElementById('iosMsg');
+  const iosIcon = document.getElementById('iosIcon');
+
+  /* ============ Volume model ============
+     Real max volume is capped at 0.5, but the UI slider is shown on a
+     0-100% fake scale so it *looks* like it goes up to 100%.
+     default fake display value = 15% -> real volume = 0.15 * 0.5 = 0.075
+  ============================================= */
+  const REAL_MAX = 0.5;
+  function fakeToReal(fakePercent){ return (fakePercent/100) * REAL_MAX; }
 
   let musicEnabled = true;
   let walkEnabled = true;
   let audioUnlocked = false;
 
+  function applyMusicVolume(){ bgMusic.volume = fakeToReal(parseFloat(musicVolRange.value)); }
+  function applyWalkVolume(){ walkSound.volume = fakeToReal(parseFloat(walkVolRange.value)); }
+
+  screamSound.volume = 1.0; // always max, independent of settings
+  screamSound.loop = true;  // keeps screaming until the player restarts
+  applyMusicVolume();
+  applyWalkVolume();
+
   function unlockAudioOnce(){
     if (audioUnlocked) return;
     audioUnlocked = true;
-    if (musicEnabled){
-      bgMusic.play().catch(()=>{});
-    }
+    if (musicEnabled){ bgMusic.play().catch(()=>{}); }
   }
   window.addEventListener('pointerdown', unlockAudioOnce, { once:true });
 
   toggleMusic.addEventListener('change', ()=>{
     musicEnabled = toggleMusic.checked;
-    if (musicEnabled){
-      bgMusic.play().catch(()=>{});
-    } else {
-      bgMusic.pause();
-    }
+    if (musicEnabled){ bgMusic.play().catch(()=>{}); }
+    else { bgMusic.pause(); }
   });
   toggleWalk.addEventListener('change', ()=>{
     walkEnabled = toggleWalk.checked;
-    if (!walkEnabled){
-      walkSound.pause();
-      walkSound.currentTime = 0;
-    }
+    if (!walkEnabled){ walkSound.pause(); } // keep currentTime so it resumes later
+  });
+  musicVolRange.addEventListener('input', ()=>{
+    musicVolLabel.textContent = musicVolRange.value + '%';
+    applyMusicVolume();
+  });
+  walkVolRange.addEventListener('input', ()=>{
+    walkVolLabel.textContent = walkVolRange.value + '%';
+    applyWalkVolume();
   });
 
   settingsBtn.addEventListener('click', ()=> settingsOverlay.classList.add('open'));
@@ -317,8 +459,19 @@
     if (e.target === settingsOverlay) settingsOverlay.classList.remove('open');
   });
 
-  /* ============ Maze generation (recursive backtracker) ============ */
-  function generateMaze(cols, rows){
+  /* ============ iOS-style notification ============ */
+  let iosTimer = null;
+  function showIOSNotification(icon, title, msg, duration){
+    iosIcon.textContent = icon;
+    iosTitle.textContent = title;
+    iosMsg.textContent = msg;
+    iosNotifWrap.classList.add('show');
+    clearTimeout(iosTimer);
+    iosTimer = setTimeout(()=> iosNotifWrap.classList.remove('show'), duration || 4500);
+  }
+
+  /* ============ Maze generation (recursive backtracker + braiding) ============ */
+  function generateMaze(cols, rows, braidChance){
     const cells = [];
     for (let r=0; r<rows; r++){
       const row = [];
@@ -344,38 +497,61 @@
     while (stack.length){
       current = stack[stack.length-1];
       const opts = neighbors(current.r, current.c);
-      if (opts.length === 0){
-        stack.pop();
-        continue;
-      }
+      if (opts.length === 0){ stack.pop(); continue; }
       const pick = opts[Math.floor(Math.random()*opts.length)];
       cells[current.r][current.c][pick.dir] = false;
       cells[pick.r][pick.c][pick.opp] = false;
       cells[pick.r][pick.c].visited = true;
       stack.push({r:pick.r, c:pick.c});
     }
+
+    // Braiding: knock down a portion of dead-end / extra walls to open up
+    // the maze, reduce backtracking and make it feel less cluttered.
+    if (braidChance > 0){
+      for (let r=0; r<rows; r++){
+        for (let c=0; c<cols; c++){
+          if (Math.random() < braidChance){
+            const dirs = [];
+            if (r>0) dirs.push({dir:'N', r2:r-1, c2:c, opp:'S'});
+            if (r<rows-1) dirs.push({dir:'S', r2:r+1, c2:c, opp:'N'});
+            if (c>0) dirs.push({dir:'W', r2:r, c2:c-1, opp:'E'});
+            if (c<cols-1) dirs.push({dir:'E', r2:r, c2:c+1, opp:'W'});
+            const openable = dirs.filter(d => cells[r][c][d.dir]);
+            if (openable.length){
+              const pick = openable[Math.floor(Math.random()*openable.length)];
+              cells[r][c][pick.dir] = false;
+              cells[pick.r2][pick.c2][pick.opp] = false;
+            }
+          }
+        }
+      }
+    }
     return cells;
   }
 
   /* ============ Stage config ============ */
   const STAGES = [
-    { cols:6,  rows:8,  deadly:false },
-    { cols:9,  rows:12, deadly:false },
-    { cols:13, rows:18, deadly:true  }
+    { cols:5,  rows:6,  deadly:false, braid:0.35 },
+    { cols:7,  rows:9,  deadly:false, braid:0.22 },
+    { cols:10, rows:13, deadly:true,  braid:0.10 }
   ];
+  const STAGE3_GRACE_MS   = 3000;   // first 3s of collisions in stage 3 are safe
+  const STAGE3_TOTAL_MS   = 22000;  // internal time budget for stage 3
+  const STAGE3_AUTOTRIP_MS = STAGE3_TOTAL_MS - 5000; // trap fires with 5s "left"
 
   let stageIndex = 0;
   let cellSize = 0, offsetX = 0, offsetY = 0, wallThickness = 0;
   let cells = [], cols = 0, rows = 0;
   let wallRects = [];
-  let player = { x:0, y:0, r:0 };
+  let player = { x:0, y:0, r:0, facing:{x:0,y:1} };
   let endCell = { r:0, c:0 };
   let gameOver = false;
-  let stageBusy = false; // prevents double-triggers during transitions
+  let stageBusy = false;
+  let stage3StartTime = 0;
 
   function resizeCanvas(){
     const rect = gameArea.getBoundingClientRect();
-    const size = Math.min(rect.width * 0.94, rect.height * 0.94);
+    const size = Math.min(rect.width * 0.99, rect.height * 0.99);
     canvas.width = size;
     canvas.height = size;
     canvas.style.width = size + 'px';
@@ -390,7 +566,7 @@
     const mazeH = cellSize * rows;
     offsetX = (canvas.width - mazeW) / 2;
     offsetY = (canvas.height - mazeH) / 2;
-    wallThickness = Math.max(2, cellSize * 0.12);
+    wallThickness = Math.max(3, cellSize * 0.14);
     buildWallRects();
   }
 
@@ -414,46 +590,111 @@
     gameOver = false;
     const cfg = STAGES[idx];
     cols = cfg.cols; rows = cfg.rows;
-    cells = generateMaze(cols, rows);
+    cells = generateMaze(cols, rows, cfg.braid);
     endCell = { r: rows-1, c: cols-1 };
-    stageNumEl.textContent = (idx+1);
     layoutMaze();
 
-    player.r = Math.max(4, cellSize * 0.28);
+    player.r = Math.max(5, cellSize * 0.26);
     player.x = offsetX + cellSize/2;
     player.y = offsetY + cellSize/2;
+    player.facing = {x:0, y:1};
 
-    jumpscareOverlay.classList.remove('show');
+    if (idx === 2){ stage3StartTime = Date.now(); }
+
+    jumpscareOverlay.classList.remove('show','flash');
     jumpscareOverlay.style.backgroundImage = '';
-    restartWrap.classList.remove('show');
+    restartWrap.classList.remove('show','visible');
 
     draw();
+
+    if (idx === 0){
+      setTimeout(()=>{
+        showIOSNotification('🎮', 'تلميح تحكم',
+          'يمكنك ضبط صوت الموسيقى والخطوات من ⚙️ الإعدادات، والجويستك أسفل يسار الشاشة للتحرك.', 5500);
+      }, 900);
+    } else if (idx === 1){
+      setTimeout(()=>{
+        showIOSNotification('🔊', 'ارفع الصوت',
+          'ارفع مستوى صوت هاتفك للاستمتاع بالموسيقى والمؤثرات بشكل أفضل 🎧', 5000);
+      }, 700);
+    }
   }
 
   /* ============ Drawing ============ */
+  function roundRectPath(x, y, w, h, r){
+    const rr = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+rr, y);
+    ctx.arcTo(x+w, y,   x+w, y+h, rr);
+    ctx.arcTo(x+w, y+h, x,   y+h, rr);
+    ctx.arcTo(x,   y+h, x,   y,   rr);
+    ctx.arcTo(x,   y,   x+w, y,   rr);
+    ctx.closePath();
+  }
+
   function draw(){
-    ctx.clearRect(0,0,canvas.width, canvas.height);
-    ctx.fillStyle = '#1c1f26';
+    // floor
+    const grad = ctx.createRadialGradient(
+      canvas.width/2, canvas.height/2, canvas.width*0.05,
+      canvas.width/2, canvas.height/2, canvas.width*0.7
+    );
+    grad.addColorStop(0, '#262a33');
+    grad.addColorStop(1, '#14161b');
+    ctx.fillStyle = grad;
     ctx.fillRect(0,0,canvas.width, canvas.height);
 
     // goal
     const gx = offsetX + endCell.c*cellSize;
     const gy = offsetY + endCell.r*cellSize;
-    ctx.fillStyle = '#2ecc71';
-    const pad = cellSize*0.18;
-    ctx.fillRect(gx+pad, gy+pad, cellSize-pad*2, cellSize-pad*2);
+    const pad = cellSize*0.2;
+    const goalGrad = ctx.createRadialGradient(
+      gx+cellSize/2, gy+cellSize/2, 1,
+      gx+cellSize/2, gy+cellSize/2, cellSize*0.6
+    );
+    goalGrad.addColorStop(0, '#4be38a');
+    goalGrad.addColorStop(1, '#1c9a54');
+    ctx.fillStyle = goalGrad;
+    roundRectPath(gx+pad, gy+pad, cellSize-pad*2, cellSize-pad*2, cellSize*0.15);
+    ctx.fill();
 
     // walls
-    ctx.fillStyle = '#0a0a0a';
+    const hue = 0; // reddish tint increases with stage for tension
+    const wallColor1 = stageIndex === 2 ? '#241012' : '#101114';
+    const wallColor2 = stageIndex === 2 ? '#0c0505' : '#000000';
     for (const w of wallRects){
-      ctx.fillRect(w.x, w.y, w.w, w.h);
+      const wg = ctx.createLinearGradient(w.x, w.y, w.x, w.y+w.h);
+      wg.addColorStop(0, wallColor1);
+      wg.addColorStop(1, wallColor2);
+      ctx.fillStyle = wg;
+      roundRectPath(w.x, w.y, w.w, w.h, Math.min(w.w,w.h)*0.4);
+      ctx.fill();
     }
 
-    // player
+    // player (gradient body + tiny eyes facing movement direction)
+    const pg = ctx.createRadialGradient(
+      player.x - player.r*0.3, player.y - player.r*0.3, player.r*0.1,
+      player.x, player.y, player.r
+    );
+    pg.addColorStop(0, '#ff6b73');
+    pg.addColorStop(1, '#c1121f');
     ctx.beginPath();
-    ctx.fillStyle = '#e63946';
+    ctx.fillStyle = pg;
     ctx.arc(player.x, player.y, player.r, 0, Math.PI*2);
     ctx.fill();
+    ctx.lineWidth = Math.max(1, player.r*0.12);
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+    ctx.stroke();
+
+    const eyeOffset = player.r*0.32;
+    const ex = player.facing.x, ey = player.facing.y;
+    const perpX = -ey, perpY = ex;
+    const e1x = player.x + ex*eyeOffset + perpX*eyeOffset*0.6;
+    const e1y = player.y + ey*eyeOffset + perpY*eyeOffset*0.6;
+    const e2x = player.x + ex*eyeOffset - perpX*eyeOffset*0.6;
+    const e2y = player.y + ey*eyeOffset - perpY*eyeOffset*0.6;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(e1x, e1y, player.r*0.16, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(e2x, e2y, player.r*0.16, 0, Math.PI*2); ctx.fill();
   }
 
   /* ============ Collision ============ */
@@ -464,7 +705,6 @@
     const dy = cy - closestY;
     return (dx*dx + dy*dy) < (r*r);
   }
-
   function hitsWall(x, y){
     for (const w of wallRects){
       if (circleRectCollide(x, y, player.r, w)) return true;
@@ -472,7 +712,7 @@
     return false;
   }
 
-  /* ============ Toast ============ */
+  /* ============ Center toast ============ */
   let toastTimer = null;
   function showToast(msg, duration){
     toastEl.textContent = msg;
@@ -490,32 +730,47 @@
     // stop calm sounds immediately
     bgMusic.pause();
     walkSound.pause();
-    walkSound.currentTime = 0;
 
-    // scream always plays at max, regardless of settings
+    // scream plays at max, loops forever, independent of settings
     try{
+      screamSound.pause();
       screamSound.currentTime = 0;
       screamSound.volume = 1.0;
-      screamSound.play().catch(()=>{});
+      screamSound.loop = true;
+      const p = screamSound.play();
+      if (p && p.catch) p.catch(()=>{});
     }catch(e){}
 
+    // force-reset the overlay so the flash/image always re-triggers,
+    // even on repeated jumpscares within the same session
+    jumpscareOverlay.classList.remove('show','flash');
+    jumpscareOverlay.style.backgroundImage = '';
+    void jumpscareOverlay.offsetWidth; // force reflow
     jumpscareOverlay.style.backgroundImage = "url('assets/images/scary-jumpscare.jpg')";
     jumpscareOverlay.style.backgroundSize = 'cover';
     jumpscareOverlay.style.backgroundPosition = 'center';
-    jumpscareOverlay.classList.add('show');
+
+    requestAnimationFrame(()=>{
+      jumpscareOverlay.classList.add('show','flash');
+    });
 
     if (navigator.vibrate){
       navigator.vibrate([200, 80, 200, 80, 400]);
     }
 
+    restartWrap.classList.remove('show','visible');
     setTimeout(()=>{
       restartWrap.classList.add('show');
-    }, 900);
+      requestAnimationFrame(()=> restartWrap.classList.add('visible'));
+    }, 10000); // restart button only appears after 10 seconds
   }
 
   restartBtn.addEventListener('click', ()=>{
-    jumpscareOverlay.classList.remove('show');
-    restartWrap.classList.remove('show');
+    screamSound.pause();
+    screamSound.currentTime = 0;
+    jumpscareOverlay.classList.remove('show','flash');
+    jumpscareOverlay.style.backgroundImage = '';
+    restartWrap.classList.remove('show','visible');
     stageIndex = 0;
     loadStage(stageIndex);
     if (musicEnabled) bgMusic.play().catch(()=>{});
@@ -528,54 +783,143 @@
     const dist = Math.hypot(player.x - gx, player.y - gy);
     if (dist < cellSize*0.35 && !stageBusy){
       stageBusy = true;
-      walkSound.pause(); walkSound.currentTime = 0;
+      walkSound.pause();
       if (stageIndex < STAGES.length - 1){
-        showToast('🎉 أحسنت! المرحلة التالية أصعب...', 1200);
+        showToast('🎉 أحسنت! استمر...', 1200);
         setTimeout(()=>{
           stageIndex++;
           loadStage(stageIndex);
         }, 1000);
       } else {
-        showToast('وصلت للنهاية... 😏', 1000);
+        showToast('وصلت للنهاية... 😏', 1400);
       }
     }
   }
 
   /* ============ Joystick (nipplejs) ============ */
   let moveVector = { x:0, y:0, active:false };
+  let joystick = null;
 
-  const joystick = nipplejs.create({
-    zone: document.getElementById('joystickZone'),
-    mode: 'static',
-    position: { left: '50%', top: '50%' },
-    color: '#e63946',
-    size: 100
-  });
-
-  joystick.on('move', (evt, data)=>{
-    if (!data || !data.vector) return;
-    moveVector.x = data.vector.x;
-    moveVector.y = -data.vector.y; // invert Y for canvas coords
-    moveVector.active = true;
-
-    if (!gameOver && walkEnabled){
-      if (walkSound.paused){
-        walkSound.play().catch(()=>{});
+  function createJoystick(){
+    if (joystick){ try{ joystick.destroy(); }catch(e){} }
+    joystick = nipplejs.create({
+      zone: joystickZone,
+      mode: 'static',
+      position: { left: '50%', top: '50%' },
+      color: '#e63946',
+      size: 100
+    });
+    joystick.on('move', (evt, data)=>{
+      if (!data || !data.vector) return;
+      moveVector.x = data.vector.x;
+      moveVector.y = -data.vector.y;
+      moveVector.active = true;
+      if (Math.hypot(moveVector.x, moveVector.y) > 0.15){
+        player.facing = { x: moveVector.x, y: moveVector.y };
       }
-    }
+      if (!gameOver && walkEnabled){
+        if (walkSound.paused){ walkSound.play().catch(()=>{}); } // resumes where it left off
+      }
+    });
+    joystick.on('end', ()=>{
+      moveVector.x = 0; moveVector.y = 0; moveVector.active = false;
+      walkSound.pause(); // NOT resetting currentTime -> resumes later from same spot
+    });
+  }
+  createJoystick();
+
+  /* ============ Joystick repositioning ============ */
+  let repositioning = false;
+  let dragOffset = {x:0, y:0};
+  const NUDGE = 16;
+
+  function clampZone(left, top){
+    const areaRect = gameArea.getBoundingClientRect();
+    const maxLeft = areaRect.width - joystickZone.offsetWidth - 4;
+    const maxTop = areaRect.height - joystickZone.offsetHeight - 4;
+    return {
+      left: Math.max(4, Math.min(left, maxLeft)),
+      top: Math.max(4, Math.min(top, maxTop))
+    };
+  }
+
+  function enterReposition(){
+    repositioning = true;
+    settingsOverlay.classList.remove('open');
+    // switch from left/bottom to left/top so drag math is simple
+    const r = joystickZone.getBoundingClientRect();
+    const areaRect = gameArea.getBoundingClientRect();
+    joystickZone.style.bottom = 'auto';
+    joystickZone.style.left = (r.left - areaRect.left) + 'px';
+    joystickZone.style.top = (r.top - areaRect.top) + 'px';
+    joystickZone.classList.add('reposition-mode');
+    [arrowUp, arrowDown, arrowLeft, arrowRight].forEach(a=>a.classList.add('show'));
+    saveposBtn.classList.add('show');
+    positionArrows();
+    if (joystick){ try{ joystick.destroy(); }catch(e){} joystick = null; }
+  }
+
+  function positionArrows(){
+    const left = parseFloat(joystickZone.style.left);
+    const top = parseFloat(joystickZone.style.top);
+    const w = joystickZone.offsetWidth, h = joystickZone.offsetHeight;
+    arrowUp.style.left = (left + w/2 - 19) + 'px';
+    arrowUp.style.top = (top - 46) + 'px';
+    arrowDown.style.left = (left + w/2 - 19) + 'px';
+    arrowDown.style.top = (top + h + 8) + 'px';
+    arrowLeft.style.left = (left - 46) + 'px';
+    arrowLeft.style.top = (top + h/2 - 19) + 'px';
+    arrowRight.style.left = (left + w + 8) + 'px';
+    arrowRight.style.top = (top + h/2 - 19) + 'px';
+  }
+
+  function moveZoneBy(dx, dy){
+    const left = parseFloat(joystickZone.style.left) + dx;
+    const top = parseFloat(joystickZone.style.top) + dy;
+    const clamped = clampZone(left, top);
+    joystickZone.style.left = clamped.left + 'px';
+    joystickZone.style.top = clamped.top + 'px';
+    positionArrows();
+  }
+
+  arrowUp.addEventListener('click', ()=> moveZoneBy(0, -NUDGE));
+  arrowDown.addEventListener('click', ()=> moveZoneBy(0, NUDGE));
+  arrowLeft.addEventListener('click', ()=> moveZoneBy(-NUDGE, 0));
+  arrowRight.addEventListener('click', ()=> moveZoneBy(NUDGE, 0));
+
+  joystickZone.addEventListener('pointerdown', (e)=>{
+    if (!repositioning) return;
+    const rect = joystickZone.getBoundingClientRect();
+    dragOffset.x = e.clientX - rect.left;
+    dragOffset.y = e.clientY - rect.top;
+    joystickZone.setPointerCapture(e.pointerId);
+  });
+  joystickZone.addEventListener('pointermove', (e)=>{
+    if (!repositioning || e.buttons === 0) return;
+    const areaRect = gameArea.getBoundingClientRect();
+    const left = e.clientX - areaRect.left - dragOffset.x;
+    const top = e.clientY - areaRect.top - dragOffset.y;
+    const clamped = clampZone(left, top);
+    joystickZone.style.left = clamped.left + 'px';
+    joystickZone.style.top = clamped.top + 'px';
+    positionArrows();
   });
 
-  joystick.on('end', ()=>{
-    moveVector.x = 0; moveVector.y = 0; moveVector.active = false;
-    walkSound.pause();
-    walkSound.currentTime = 0;
-  });
+  function saveReposition(){
+    repositioning = false;
+    joystickZone.classList.remove('reposition-mode');
+    [arrowUp, arrowDown, arrowLeft, arrowRight].forEach(a=>a.classList.remove('show'));
+    saveposBtn.classList.remove('show');
+    createJoystick();
+  }
+  saveposBtn.addEventListener('click', saveReposition);
+  repositionBtn.addEventListener('click', enterReposition);
 
   /* ============ Game loop ============ */
   const SPEED = 2.2;
 
   function update(){
-    if (!gameOver && moveVector.active){
+    if (!gameOver && !repositioning && moveVector.active){
       const dx = moveVector.x * SPEED * (cellSize/40);
       const dy = moveVector.y * SPEED * (cellSize/40);
 
@@ -583,30 +927,32 @@
       const newY = player.y + dy;
 
       let collided = false;
-
-      if (!hitsWall(newX, player.y)){
-        player.x = newX;
-      } else {
-        collided = true;
-      }
-      if (!hitsWall(player.x, newY)){
-        player.y = newY;
-      } else {
-        collided = true;
-      }
+      if (!hitsWall(newX, player.y)){ player.x = newX; } else { collided = true; }
+      if (!hitsWall(player.x, newY)){ player.y = newY; } else { collided = true; }
 
       if (collided && STAGES[stageIndex].deadly){
-        triggerJumpscare();
+        const elapsed = Date.now() - stage3StartTime;
+        if (elapsed >= STAGE3_GRACE_MS){
+          triggerJumpscare();
+        }
       }
-
       checkGoal();
     }
+
+    // stage 3 hidden time-trap: fires even without a collision
+    if (!gameOver && STAGES[stageIndex] && STAGES[stageIndex].deadly){
+      const elapsed = Date.now() - stage3StartTime;
+      if (elapsed >= STAGE3_AUTOTRIP_MS){
+        triggerJumpscare();
+      }
+    }
+
     draw();
     requestAnimationFrame(update);
   }
 
   /* ============ Init ============ */
-  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('resize', ()=>{ resizeCanvas(); if(repositioning) positionArrows(); });
   window.addEventListener('orientationchange', ()=> setTimeout(resizeCanvas, 200));
 
   loadStage(stageIndex);
